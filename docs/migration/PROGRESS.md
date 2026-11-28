@@ -948,3 +948,10 @@ sonraki oturumların bilmesi gerekenler.
   klasörlerinden çıkarıldı (`INVENTORY.md`). Canlı veritabanına bakılmadı;
   S03 dump'ı alınca eksikleri tamamlar.
 - Henüz kod yok; `AGENTS.md` → "Commands" bölümündeki komutları S01 kurar.
+
+### 2026-11-27/28 — S17 canlı veri adımı (kullanıcı + orkestratör)
+- Backend 3 commit push edildi, Coolify redeploy (0010 access log canlı); /opt/mso güncel, restic `--keep-within 30d` çalışıyor.
+- RUNBOOK-cutover §1: Supabase'te 9 cron işi `cron.alter_job(..., active := false)` ile kapatıldı (`update cron.job` 42501 verir); `push_dispatch_url` → `push_dispatch_url_disabled`.
+- §2–§7: API konteyneri `z5jtzwz1lani96mfwxwounrb-<tarih>` (adı deploy'da değişir: `docker ps | grep ^z5jtzwz1lani96mfwxwounrb`). Export: **legacy `service_role` (eyJ…) anahtarı gerekir**, yeni `sb_secret_` anahtarı storage indirmesinde HTTP 400. Import, verify **çıkış 0**, resume-cron (10 iş açık), /tmp/exports silindi.
+- §8 smoke (dışarıdan): get_min_app_version 4×ok min_build 0; demo.yonetici girişi, session (dev_adim, 11 yetki), list_athletes 31; demo.veli parent_get_athletes ok.
+- **Kalan:** §9 iOS store_url, §10 web paketleri + site (Hostinger MCP ile yeni oturumda yüklenecek; `public_html` boşaltılmaz; Dev Adım veli web adresi kullanıcıdan bekleniyor), §11 mağaza 1.1.3+11, §12 Supabase min_build=11 (en son), §13 izleme.
