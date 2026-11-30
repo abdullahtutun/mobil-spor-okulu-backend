@@ -17,7 +17,9 @@
 -- Tarihler çalıştırıldığı güne göre (current_date): son 6 haftanın yoklaması,
 -- önceki iki ayın ve bu ayın aidatları, önümüzdeki günlerde ön kayıt
 -- görüşmeleri. Ekran görüntülerinden önce kaldırıp yeniden çalıştırın.
--- Okul self-service DEĞİL: inceleme ekibi "Okulu sil" ile demoyu silemez.
+-- Okul self-service: abonelik ekranı inceleme ekibine açık (uygulama içi satın
+-- alma). Bu yüzden "Okulu sil" de açık; silinirse remove + seed ile geri kurun.
+-- Deneme 2099'a kadar sürer, okul salt-okunur olmaz.
 
 begin;
 
@@ -68,10 +70,20 @@ insert into public.schools (
   id, name, subscription_status, owner_id, trial_starts_at, trial_ends_at,
   city, district, address, is_self_service, brand
 ) values (
-  'a5000000-0000-4000-8000-000000000001', 'Örnek Spor Akademisi', 'active',
-  'a5000000-0000-4000-8000-0000000000a1', now(), now(),
-  'Ankara', 'Çankaya', 'Kızılırmak Mah. Spor Cad. No: 12', false, 'public'
+  'a5000000-0000-4000-8000-000000000001', 'Örnek Spor Akademisi', 'trial',
+  'a5000000-0000-4000-8000-0000000000a1', now(), timestamptz '2099-12-31 00:00+00',
+  'Ankara', 'Çankaya', 'Kızılırmak Mah. Spor Cad. No: 12', true, 'public'
 );
+
+-- Abonelik: faturalı (self-service) okul, bitmeyen deneme. İnceleme ekibi
+-- abonelik ekranını görür ve sandbox'ta satın alma dener; deneme hiç
+-- bitmediği için okul salt-okunur olmaz. Satın alma yapılırsa okul o pakete
+-- geçer; yeniden çalıştırma (remove + seed) denemeye döndürür.
+insert into public.school_subscriptions (school_id, plan, status, trial_ends_at)
+values ('a5000000-0000-4000-8000-000000000001', 'trial', 'trialing', timestamptz '2099-12-31 00:00+00')
+on conflict (school_id) do update
+  set plan = 'trial', status = 'trialing', trial_ends_at = excluded.trial_ends_at,
+      current_period_ends_at = null, store = null, product_id = null, will_renew = false;
 
 update public.profiles set school_id = 'a5000000-0000-4000-8000-000000000001'
  where id = 'a5000000-0000-4000-8000-0000000000a1';
