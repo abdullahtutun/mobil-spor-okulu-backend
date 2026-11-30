@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuthAdminService } from '../auth/admin/auth-admin.service';
 import type { RequestAuth } from '../auth/request/jwt-verifier.service';
+import { callerWriteError } from '../billing/subscription-gate';
 import { DbContextService } from '../db/db-context.service';
 import {
   AccountsRepository,
@@ -11,6 +12,7 @@ import type { StaffBody } from './accounts.schemas';
 import { CallerResolver } from './caller';
 import {
   edgeFailure,
+  envelopeFailure,
   edgeOk,
   type EdgeOk,
   messageOf,
@@ -43,6 +45,7 @@ export class StaffAccountsService {
   async createUser(auth: RequestAuth, body: StaffBody): Promise<EdgeOk> {
     const user = await this.caller.resolve(auth);
     if (!user) throw edgeFailure(NO_SESSION);
+    await this.assertWritable(auth);
 
     // `school_id` yok sayılır — okul çağıranın oturumundan. `class_ids`
     // yalnızca eğitmen formundan; gönderilmezse sınıfa dokunulmaz.
@@ -112,6 +115,7 @@ export class StaffAccountsService {
 
     const user = await this.caller.resolve(auth);
     if (!user) throw edgeFailure(NO_SESSION);
+    await this.assertWritable(auth);
 
     // `permissions` / `branch_ids` / `class_ids` gönderilmezse dokunulmaz:
     // bu alanları tanımayan eski bir istemci verilmiş yetkileri silmesin.
@@ -178,6 +182,17 @@ export class StaffAccountsService {
       this.logger.error(
         { userId, err: messageOf(error) },
         'Yarım kalan personel hesabı silinemedi',
+      );
+    }
+  }
+
+  /** 0012: süresi dolmuş okul — auth hesabına dokunmadan önce reddet. */
+  private async assertWritable(auth: RequestAuth): Promise<void> {
+    const blocked = await this.db.withUser(auth.claims, callerWriteError);
+    if (blocked) {
+      throw envelopeFailure(
+        String(blocked.message),
+        blocked.code ?? 'subscription_required',
       );
     }
   }

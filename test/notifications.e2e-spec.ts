@@ -934,7 +934,8 @@ describe('Bildirimler: realtime, push, cron (gerçek Postgres)', () => {
       ['athletes_sensitive_data_purge', '35 0 * * *'],
       // 0010: 5651 erişim kaydı saklaması (yalnızca yeni backend'de).
       ['backend_access_log_purge', '15 1 * * *'],
-      ['expire_trials_job', '0 3 * * *'],
+      // 0012: expire_trials_job'un yerine (abonelik/deneme süresi).
+      ['backend_subscriptions_expire', '0 3 * * *'],
       ['notifications_attendance_reminder', '*/15 * * * *'],
       ['notifications_birthday_upcoming', '0 6 * * *'],
       ['notifications_morning', '0 6 * * *'],
@@ -944,7 +945,7 @@ describe('Bildirimler: realtime, push, cron (gerçek Postgres)', () => {
       ['site_leads_retention_purge', '45 0 * * *'],
     ];
 
-    it('on iş kurulu (canlının dokuzu + backend_access_log_purge), etkin, postgres veritabanında', async () => {
+    it('on iş kurulu (canlının sekizi + backend_access_log_purge + backend_subscriptions_expire), etkin, postgres veritabanında', async () => {
       const { rows } = await pg.query<{
         jobname: string;
         schedule: string;

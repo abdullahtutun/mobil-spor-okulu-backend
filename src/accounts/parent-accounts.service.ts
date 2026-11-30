@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { AuthAdminService } from '../auth/admin/auth-admin.service';
 import type { RequestAuth } from '../auth/request/jwt-verifier.service';
+import { callerWriteError } from '../billing/subscription-gate';
 import { DbContextService } from '../db/db-context.service';
 import type { Brand } from '../mail/brand';
 import { AccountsRepository, type Envelope } from './accounts.repository';
@@ -9,6 +10,7 @@ import type { ParentBody } from './accounts.schemas';
 import { CallerResolver } from './caller';
 import {
   edgeFailure,
+  envelopeFailure,
   edgeOk,
   type EdgeOk,
   FunctionFailure,
@@ -49,6 +51,7 @@ export class ParentAccountsService {
   async createParent(auth: RequestAuth, body: ParentBody): Promise<EdgeOk> {
     const { school_id: schoolId, branch_id: branchId } = body;
     await this.authorize(auth, schoolId);
+    await this.assertWritable(auth);
 
     // Şube: davet e-postası gitmeden önce (gönderilmiş e-posta geri alınamaz).
     // Şubesiz veli herkesin kapsamına düşer (20261017).
@@ -129,6 +132,7 @@ export class ParentAccountsService {
       );
     }
     const callerProfile = await this.authorize(auth, schoolId);
+    await this.assertWritable(auth);
 
     // Kapsam: hiçbir şey yazılmadan ve silinmeden önce. E-posta değişikliği
     // eski auth hesabını siliyor; bu denetim olmadan başka şubenin velisi
@@ -344,6 +348,17 @@ export class ParentAccountsService {
       this.logger.error(
         { userId, err: messageOf(error) },
         'Geri alma: yeni açılan veli hesabı silinemedi',
+      );
+    }
+  }
+
+  /** 0012: süresi dolmuş okul — auth hesabına dokunmadan önce reddet. */
+  private async assertWritable(auth: RequestAuth): Promise<void> {
+    const blocked = await this.db.withUser(auth.claims, callerWriteError);
+    if (blocked) {
+      throw envelopeFailure(
+        String(blocked.message),
+        blocked.code ?? 'subscription_required',
       );
     }
   }

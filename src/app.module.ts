@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AccountsModule } from './accounts/accounts.module';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { buildLoggerParams } from './common/logging/logging.options';
 import { APP_CONFIG, ConfigModule } from './config/config.module';
@@ -43,6 +44,7 @@ import { StorageModule } from './storage/storage.module';
     SiteLeadModule,
     RealtimeModule,
     PushModule,
+    BillingModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

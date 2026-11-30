@@ -66,6 +66,8 @@ export class RpcService {
       );
     } catch (error) {
       if (isPgError(error)) {
+        const envelope = subscriptionEnvelope(error.code, error.message);
+        if (envelope) return envelope;
         throw pgErrorToApiException(error, auth.role === 'authenticated');
       }
       throw error;
@@ -140,4 +142,29 @@ function notFound(name: string, keys: readonly string[]): ApiException {
       hint: null,
     },
   );
+}
+
+/**
+ * 0012'nin abonelik trigger'ları (MS402 salt okunur, MS403 sporcu sınırı)
+ * exception bloğu olmayan bir RPC'den yükselirse: istemci bunu da öbür
+ * RPC'ler gibi zarf olarak görsün (`RpcEnvelope` → `RpcErrorCode`).
+ */
+export function subscriptionEnvelope(
+  code: string | undefined,
+  message: string,
+): Record<string, unknown> | null {
+  const mapped =
+    code === 'MS402'
+      ? 'subscription_required'
+      : code === 'MS403'
+        ? 'plan_limit'
+        : null;
+  if (!mapped) return null;
+  return {
+    success: false,
+    code: mapped,
+    message,
+    data: null,
+    error: message,
+  };
 }

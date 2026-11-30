@@ -229,6 +229,12 @@ Gövde: sitenin `toRequestBody`'si (`kind`, `full_name`, `phone`, `email`,
 `source_page`, `utm_*`, `website` (bal küpü), `elapsed_ms`). Yanıt zarfı
 `{success, code, message, data}` (+ hatada `error`).
 
+`kind`: `demo`, `contact` ya da (0012) `enterprise_quote` — sitenin
+`/fiyat-al/` formu, 600+ sporcu kurumsal teklif: okul adı zorunlu,
+`athlete_count` isteğe bağlı **tam sayı** 1–100000 (`demo`'nun aralık
+metinleri bu türde geçersiz; `demo`/`contact` tam sayı almaz). Bildirim
+e-postasının konusu `Kurumsal fiyat talebi: <ad>`. Bkz. `docs/api/billing.md`.
+
 | Durum | HTTP | `code` | `message` |
 |---|---|---|---|
 | Başarı (çift gönderim dahil) | 200 | `ok` | `null` |

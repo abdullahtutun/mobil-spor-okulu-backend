@@ -10,6 +10,7 @@
 //              ad    telefon  okul  sporcu sayısı  mesaj
 //   demo       ✓     ✓        ✓     ✓              –
 //   contact    ✓     ✓        –     –              ✓ (10–2000)
+//   enterprise_quote ✓ ✓      ✓     isteğe bağlı tam sayı 1–100000  –
 
 export const ATHLETE_COUNT_RANGES = [
   '1-50',
@@ -22,7 +23,7 @@ export const ATHLETE_COUNT_RANGES = [
 export const MIN_HUMAN_ELAPSED_MS = 3000;
 
 export interface SiteLead {
-  kind: 'demo' | 'contact';
+  kind: 'demo' | 'contact' | 'enterprise_quote';
   full_name: string;
   phone: string;
   email: string | null;
@@ -67,7 +68,7 @@ export function looksLikeBot(body: Record<string, unknown>): boolean {
 
 export function validateSiteLead(body: Record<string, unknown>): Validation {
   const kind = body.kind;
-  if (kind !== 'demo' && kind !== 'contact')
+  if (kind !== 'demo' && kind !== 'contact' && kind !== 'enterprise_quote')
     return { ok: false, message: 'Talep türü geçersiz.' };
 
   if (body.privacy_notice_ack !== true) {
@@ -89,14 +90,26 @@ export function validateSiteLead(body: Record<string, unknown>): Validation {
   const schoolName = clean(body.school_name);
   if (schoolName.length > 120)
     return { ok: false, message: 'Okul adı çok uzun.' };
-  if (kind === 'demo' && !schoolName)
+  if ((kind === 'demo' || kind === 'enterprise_quote') && !schoolName)
     return { ok: false, message: 'Okul adı gerekli.' };
 
   const city = clean(body.city);
   if (city.length > 60) return { ok: false, message: 'Şehir çok uzun.' };
 
-  const athleteCount = clean(body.athlete_count);
+  // Kurumsal teklif (sitenin /fiyat-al/ formu): sporcu sayısı tam sayı
+  // (1–100000) ya da yok; aralık metni değil.
+  let athleteCount = '';
+  if (kind === 'enterprise_quote') {
+    const raw = body.athlete_count;
+    if (raw !== null && raw !== undefined && raw !== '') {
+      const n = typeof raw === 'number' ? raw : Number(clean(raw));
+      if (!Number.isInteger(n) || n < 1 || n > 100000)
+        return { ok: false, message: 'Sporcu sayısı geçersiz.' };
+      athleteCount = String(n);
+    }
+  } else athleteCount = clean(body.athlete_count);
   if (
+    kind !== 'enterprise_quote' &&
     athleteCount &&
     !(ATHLETE_COUNT_RANGES as readonly string[]).includes(athleteCount)
   ) {
@@ -138,7 +151,7 @@ export function validateSiteLead(body: Record<string, unknown>): Validation {
 export function notificationText(lead: SiteLead, id: string): string {
   const phone = `0${lead.phone.slice(0, 3)} ${lead.phone.slice(3, 6)} ${lead.phone.slice(6, 8)} ${lead.phone.slice(8)}`;
   const rows: [string, string | null][] = [
-    ['Tür', lead.kind === 'demo' ? 'Demo talebi' : 'İletişim'],
+    ['Tür', leadKindLabel(lead.kind)],
     ['Ad soyad', lead.full_name],
     ['Telefon', phone],
     ['E-posta', lead.email],
@@ -159,4 +172,16 @@ export function notificationText(lead: SiteLead, id: string): string {
   if (lead.message) lines.push('', 'Mesaj:', lead.message);
   lines.push('', `Kayıt: site_leads / ${id}`);
   return lines.join('\n');
+}
+
+/** Talep türünün okunur adı (e-posta konusu ve gövdesi). */
+export function leadKindLabel(kind: SiteLead['kind']): string {
+  switch (kind) {
+    case 'demo':
+      return 'Demo talebi';
+    case 'contact':
+      return 'İletişim';
+    case 'enterprise_quote':
+      return 'Kurumsal fiyat talebi';
+  }
 }

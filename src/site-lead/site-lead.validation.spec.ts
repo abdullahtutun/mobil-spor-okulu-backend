@@ -1,3 +1,4 @@
+import { siteLeadSubjectPrefix } from './site-lead.service';
 import {
   looksLikeBot,
   normalizeMobilePhone,
@@ -92,5 +93,58 @@ describe('site-lead doğrulaması', () => {
     expect(text).toMatch(/Telefon: 0532 123 45 67/);
     expect(text).toMatch(/Kampanya: instagram \/ ekim/);
     expect(text).not.toMatch(/E-posta:/);
+  });
+});
+
+describe('kurumsal fiyat talebi (enterprise_quote, /fiyat-al/)', () => {
+  const quote = {
+    ...demo,
+    kind: 'enterprise_quote',
+    athlete_count: 750,
+    source_page: '/fiyat-al/',
+  };
+
+  it('tam sayı sporcu sayısını kabul eder, metne çevirir', () => {
+    const v = validateSiteLead(quote);
+    expect(v.ok).toBe(true);
+    if (v.ok) {
+      expect(v.lead.kind).toBe('enterprise_quote');
+      expect(v.lead.athlete_count).toBe('750');
+    }
+    const s = validateSiteLead({ ...quote, athlete_count: '1200' });
+    expect(s.ok && s.lead.athlete_count).toBe('1200');
+  });
+
+  it('sporcu sayısı isteğe bağlı', () => {
+    const v = validateSiteLead({ ...quote, athlete_count: null });
+    expect(v.ok && v.lead.athlete_count).toBeNull();
+  });
+
+  it('aralık metni, 0, kesirli ve 100000 üstü geçersiz', () => {
+    for (const bad of ['51-150', 0, 12.5, 100001, 'çok']) {
+      expect(validateSiteLead({ ...quote, athlete_count: bad }).ok).toBe(false);
+    }
+    expect(validateSiteLead({ ...quote, athlete_count: 100000 }).ok).toBe(true);
+  });
+
+  it('okul adı zorunlu', () => {
+    expect(validateSiteLead({ ...quote, school_name: '' }).ok).toBe(false);
+  });
+
+  it('demo/contact aralık metnini korur, tam sayı almaz', () => {
+    expect(validateSiteLead({ ...demo, athlete_count: 750 }).ok).toBe(false);
+  });
+
+  it('bildirim metni ve konu türü adlandırır', () => {
+    const v = validateSiteLead(quote);
+    if (!v.ok) throw new Error('geçersiz');
+    expect(notificationText(v.lead, 'x')).toContain(
+      'Tür: Kurumsal fiyat talebi',
+    );
+    expect(siteLeadSubjectPrefix('enterprise_quote')).toBe(
+      'Kurumsal fiyat talebi',
+    );
+    expect(siteLeadSubjectPrefix('demo')).toBe('Demo talebi');
+    expect(siteLeadSubjectPrefix('contact')).toBe('Site mesajı');
   });
 });

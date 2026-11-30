@@ -13,6 +13,7 @@ import {
 } from '../accounts/function-response';
 import { AuthAdminService } from '../auth/admin/auth-admin.service';
 import type { RequestAuth } from '../auth/request/jwt-verifier.service';
+import { athleteCapacityError } from '../billing/subscription-gate';
 import { DbContextService } from '../db/db-context.service';
 import type { Brand } from '../mail/brand';
 import { RpcService, ServerRpcNotFoundError } from '../rpc/rpc.service';
@@ -328,6 +329,20 @@ export class PreRegistrationConversionService {
     }
     if (!row.class_id) {
       throw appError('Ön kaydın sınıfı seçilmemiş.', 'validation');
+    }
+
+    // 0012: salt okunur okul / dolu paket — veli davetleri gitmeden önce.
+    let blocked: Envelope | null;
+    try {
+      blocked = await this.db.withUser(ctx.auth.claims, athleteCapacityError);
+    } catch (error) {
+      throw appError(messageOf(error), 'internal');
+    }
+    if (blocked) {
+      throw appError(
+        String(blocked.message),
+        blocked.code ?? 'subscription_required',
+      );
     }
 
     const createdAuthUserIds: string[] = [];

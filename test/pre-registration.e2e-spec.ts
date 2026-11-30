@@ -1013,6 +1013,37 @@ describe('Ön kayıt ve site lead: /functions/* (gerçek Postgres)', () => {
       expect(sent.message.html).toBeUndefined();
     });
 
+    it('kurumsal fiyat talebi (enterprise_quote, /fiyat-al/): tam sayı sporcu sayısı, konu türü adlandırır', async () => {
+      const body = lead({
+        kind: 'enterprise_quote',
+        athlete_count: 850,
+        source_page: '/fiyat-al/',
+        email: 'kurumsal@okul.test',
+      });
+      const before = mail.to(NOTIFY).length;
+      const res = await send(body).expect(200);
+      expect(res.body).toEqual(OK);
+      const { rows } = await pg.query<{ kind: string; athlete_count: string }>(
+        'select kind, athlete_count from public.site_leads where phone = $1',
+        [phoneOf(body)],
+      );
+      expect(rows).toEqual([
+        { kind: 'enterprise_quote', athlete_count: '850' },
+      ]);
+      const sent = await mail.waitFor(NOTIFY, before + 1);
+      expect(sent.message.subject).toBe('Kurumsal fiyat talebi: Ayşe Yılmaz');
+      expect(sent.message.text).toContain('Sporcu sayısı: 850');
+
+      // Sayısız da olur; aralık metni bu türde geçersiz.
+      await send(
+        lead({ kind: 'enterprise_quote', athlete_count: null }),
+      ).expect(200);
+      const bad = await send(
+        lead({ kind: 'enterprise_quote', athlete_count: '51-150' }),
+      );
+      expect(bad.status).toBe(400);
+    });
+
     it('CORS yalnızca site kökenleri: ön uçuş 204; yabancı ve yönetim kökeni başlıksız', async () => {
       const pre = await http()
         .options('/functions/site-lead')

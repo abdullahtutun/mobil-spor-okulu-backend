@@ -74,6 +74,7 @@ src/
   accounts/          S09: POST /functions/{create-user,update-user,create-parent,update-parent,delete-account} (docs/api/functions.md)
   pre-registration/  S10: POST /functions/{submit-pre-registration,convert-pre-registration,bulk-convert-pre-registrations}
   site-lead/         S10: POST /functions/site-lead (own CORS) + validation copied from the management repo
+  billing/           0012: /billing/{apple,google}/verify, /billing/apple/notifications, /billing/google/rtdn (docs/api/billing.md)
   data-migration/    S12: export / import / verify / resume-cron CLI (docs/migration/RUNBOOK-data.md)
   health/
 db/
@@ -92,7 +93,7 @@ test/                e2e + integration (Testcontainers, real Postgres)
   fixtures/          seed.sql (made-up data: two schools, two brands, every role) + seed-ids.ts
 docs/migration/      plan, progress log, session files
 docs/ops/            S16: deploy.md (Coolify, env, update, rollback), server-setup.md, backup.md (backup, restore, monitoring)
-docs/api/            API contracts the apps are rewritten against (auth.md, storage.md, functions.md, realtime.md)
+docs/api/            API contracts the apps are rewritten against (auth.md, storage.md, functions.md, realtime.md, billing.md)
 ```
 
 Each feature module follows `controller → service → repository`; a
@@ -418,6 +419,24 @@ npm run db:migrate && npm run test:e2e
   pg_cron.
 - The API domain (`api.mobilsporokulu.com`) is written in both apps'
   `config/*.json`, the site's `site.ts` and `.htaccess` CSP — change together.
+
+## Subscriptions (0012)
+
+- Contract and store setup: `docs/api/billing.md`. Only `public` +
+  `is_self_service` schools are billed; others are `exempt`.
+- The **database decides**: effective status is computed on every read
+  (`billing_effective_status`); expired schools are read-only through the
+  `backend_subscription_1_writable` trigger (MS402 → `subscription_required`),
+  the athlete limit through `backend_subscription_2_athlete_limit` (MS403 →
+  `plan_limit`). `/rpc` turns an uncaught MS402/MS403 into the envelope. A new
+  school-scoped business table gets the writable trigger too.
+- Store data is only trusted after server-side verification (Apple JWS chain
+  to the pinned G3 root + Server API; Play Developer API). Writes go through
+  `billing_apply_purchase` (service_role); a purchase key binds to one school.
+- Tests never reach a store: `BILLING_FETCH` and `APPLE_ROOTS` are overridden
+  (`createTestApp(db, env, configure)`; `test/support/apple-chain.ts`).
+- After the cutover, schema changes that alter live fingerprints go to
+  `AFTER_CUTOVER_FINGERPRINT` in `test/schema.e2e-spec.ts`.
 
 ## Docker on this Mac (colima)
 

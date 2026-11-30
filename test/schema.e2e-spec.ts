@@ -55,9 +55,35 @@ const NOT_YET_LIVE_FINGERPRINT: Partial<Record<string, string>> = {};
  * girmez.
  */
 const BACKEND_ONLY: Partial<Record<keyof typeof LIVE, number>> = {
-  functions: 26,
-  triggers: 2,
+  // 0012 abonelik: 2 tablo (school_subscriptions, billing_purchases),
+  // 16 fonksiyon, 27 trigger (23 tabloda salt okunur kapısı, sporcu sınırı,
+  // okul açılışı, iki updated_at), 4 index, 12 kısıt (iki tablo + site_leads
+  // enterprise_quote). Cron sayısı aynı: expire_trials_job yerine
+  // backend_subscriptions_expire.
+  tables: 2,
+  functions: 26 + 16,
+  triggers: 2 + 27,
+  indexes: 4,
+  constraints: 12,
   cronJobs: 1,
+};
+
+/**
+ * Kesintiden (S17, 2026-11-27) sonra Supabase artık canlı değil; şemayı
+ * değiştiren backend migration'ları (0012 abonelik: app_sqlstate_code,
+ * get_session_data, site_leads kısıtları, expire_trials_job →
+ * backend_subscriptions_expire, iki yeni tablo) parmak izini değiştirir ve
+ * Supabase'e hiç gitmez. Değerler yerelde `scripts/schema-fingerprint.sql`
+ * ile alındı; yeni bir şema değişikliğinde yeniden alınır.
+ */
+const AFTER_CUTOVER_FINGERPRINT: Partial<Record<string, string>> = {
+  cols: '10d4c6b463c346683d4c3b2c77fe1b11',
+  con: '1523d9e4c9f83807ea4928a04f869b1d',
+  cron: '45eedb723ca75bdc0d042e059e39c279',
+  fn: '77faa29d4d1c44edb12e243e5e30e38d',
+  idx: 'b1fd34b194d409e0cb932807e8592b70',
+  tblacl: '52a1107cb9c22edc0cfa12ac6f232e8a',
+  trg: 'ebcd48a3bf84483c1c606455f72efc30',
 };
 
 /** scripts/schema-fingerprint.sql'in canlıdaki sonucu (2026-11-23). */
@@ -169,6 +195,7 @@ describe('Veritabanı tabanı (S03, gerçek Postgres)', () => {
       expect(Object.fromEntries(rows.map((r) => [r.k, r.md5]))).toEqual({
         ...LIVE_FINGERPRINT,
         ...NOT_YET_LIVE_FINGERPRINT,
+        ...AFTER_CUTOVER_FINGERPRINT,
       });
     });
 

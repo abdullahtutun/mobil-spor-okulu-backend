@@ -166,6 +166,30 @@ export const envSchema = z.object({
     .min(1)
     .max(100)
     .default(10),
+  // Mağaza içi abonelik (docs/api/billing.md). Boş anahtar = o mağazanın
+  // uçları 'internal' döner ve hata loglanır; API çalışmaya devam eder.
+  // App Store Server API anahtarı (App Store Connect → Users and Access →
+  // Integrations → In-App Purchase): issuer, key id, .p8 içeriği (PEM; tek
+  // satırda \n kaçışlı olabilir).
+  APPLE_ISSUER_ID: z.string().default(''),
+  APPLE_KEY_ID: z.string().default(''),
+  APPLE_PRIVATE_KEY: z.string().default(''),
+  APPLE_BUNDLE_ID: z
+    .string()
+    .min(1)
+    .default('com.abdullahtutun.mobilsporokulu'),
+  // Play Console'a bağlı servis hesabının JSON'u (tek satır).
+  GOOGLE_PLAY_SERVICE_ACCOUNT: z.string().default(''),
+  GOOGLE_PLAY_PACKAGE: z
+    .string()
+    .min(1)
+    .default('com.abdullahtutun.mobilsporokulu'),
+  // RTDN (Pub/Sub push) doğrulaması: OIDC (önerilen) — push aboneliğinin
+  // audience'ı ve servis hesabının e-postası; ya da push URL'sindeki
+  // ?token= paylaşılan sırrı. Üçü de boşsa /billing/google/rtdn 503.
+  GOOGLE_RTDN_AUDIENCE: z.string().default(''),
+  GOOGLE_RTDN_SERVICE_ACCOUNT_EMAIL: z.string().default(''),
+  GOOGLE_RTDN_TOKEN: z.string().default(''),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),

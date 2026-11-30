@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
@@ -67,17 +67,19 @@ export function setTestEnv(
 export async function createTestApp(
   db: TestDatabase,
   extra: Record<string, string> = {},
+  configure: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
 ): Promise<INestApplication<App>> {
   setTestEnv(db, extra);
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [AppModule],
   })
     .overrideProvider(MAIL_TRANSPORT_FACTORY)
     .useValue(new FakeMailbox())
     // Gerçek FCM'e hiçbir test gitmez (S11); varsayılan "yapılandırılmamış".
     .overrideProvider(FCM_TRANSPORT)
-    .useValue(new FakeFcm())
-    .compile();
+    .useValue(new FakeFcm());
+  // Ör. billing: mağaza HTTP'si (BILLING_FETCH) ve Apple kökleri.
+  const moduleRef = await configure(builder).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });

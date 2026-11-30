@@ -121,7 +121,7 @@ export class SiteLeadService {
       );
       return;
     }
-    const subject = `${lead.kind === 'demo' ? 'Demo talebi' : 'Site mesajı'}: ${lead.full_name}`;
+    const subject = `${siteLeadSubjectPrefix(lead.kind)}: ${lead.full_name}`;
     const send = this.mail
       .sendPlain('public', {
         to,
@@ -171,4 +171,11 @@ async function submitLead(
     ],
   );
   return rows[0].r ?? {};
+}
+
+/** Bildirim e-postasının konu öneki. */
+export function siteLeadSubjectPrefix(kind: SiteLead['kind']): string {
+  if (kind === 'demo') return 'Demo talebi';
+  if (kind === 'enterprise_quote') return 'Kurumsal fiyat talebi';
+  return 'Site mesajı';
 }

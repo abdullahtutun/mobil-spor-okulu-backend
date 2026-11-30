@@ -149,6 +149,8 @@ export const RPC_ALLOWLIST: Readonly<Record<string, RpcAllowEntry>> = {
   get_pre_registration_link: { callers: USER, apps: ['Y'] },
   get_sent_direct_messages: { callers: USER, apps: ['Y'] },
   get_session_data: { callers: USER, apps: ['Y', 'V'] },
+  // 0012: mağaza içi abonelik (docs/api/billing.md).
+  get_subscription_status: { callers: USER, apps: ['Y'] },
   get_setup_progress: { callers: USER, apps: ['Y'] },
   mark_notifications_read: { callers: USER, apps: ['Y', 'V'] },
   parent_get_athletes: { callers: USER, apps: ['V'] },
