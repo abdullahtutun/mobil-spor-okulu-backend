@@ -38,7 +38,8 @@ export interface TokenIdentity {
  * güvenir: `brand` (sync_user_brand — e-postanın markası),
  * `created_by` (save_staff_profile yeni hesabın sahibini buradan doğrular),
  * `is_creator` / `full_name` / `phone_number` / `privacy_notice_version`
- * (handle_new_user), `email_verified`/`sub`/`email` (GoTrue'nun kendi
+ * (handle_new_user), `terms_version` (kayıtta kabul edilen Kullanım Koşulları
+ * sürümü: sözleşmenin kaydı, sonradan değiştirilemez), `email_verified`/`sub`/`email` (GoTrue'nun kendi
  * alanları). Uygulamalar `updateUser(data:)` çağırmıyor (yalnızca şifre).
  */
 const PROTECTED_METADATA_KEYS = new Set([
@@ -48,6 +49,7 @@ const PROTECTED_METADATA_KEYS = new Set([
   'full_name',
   'phone_number',
   'privacy_notice_version',
+  'terms_version',
   'email_verified',
   'phone_verified',
   'sub',
