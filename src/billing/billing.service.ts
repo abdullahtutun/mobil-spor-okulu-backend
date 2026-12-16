@@ -98,9 +98,18 @@ export class BillingService {
     schoolId: string,
     purchase: NormalizedPurchase,
   ): Promise<Envelope> {
-    return this.db.withRole('service_role', (c) =>
-      this.repo.apply(c, schoolId, purchase),
-    );
+    return this.db.withRole('service_role', async (c) => {
+      // Paket değişikliği: önce eskisi kapanır, aynı işlemde.
+      if (purchase.replacesKey && !purchase.revoked) {
+        await this.repo.supersede(
+          c,
+          schoolId,
+          purchase.store,
+          purchase.replacesKey,
+        );
+      }
+      return this.repo.apply(c, schoolId, purchase);
+    });
   }
 
   private verifyJws(jws: string): Record<string, unknown> {

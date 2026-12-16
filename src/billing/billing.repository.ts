@@ -47,6 +47,38 @@ export class BillingRepository {
     return rows[0].r;
   }
 
+  /**
+   * service_role: paket değişikliğinde yerini yenisine bırakan satın almayı
+   * kapatır (iptal edilmiş gibi, şimdi biter). Yalnızca aynı okulun anahtarı;
+   * başka okulun ya da bilinmeyen anahtar dokunulmadan kalır.
+   */
+  async supersede(
+    c: PoolClient,
+    schoolId: string,
+    store: Store,
+    key: string,
+  ): Promise<void> {
+    const { rows } = await c.query<{ product_id: string; environment: string | null }>(
+      `select product_id, environment from public.billing_purchases
+        where store = $1 and purchase_key = $2 and school_id = $3::uuid
+          and not revoked`,
+      [store, key, schoolId],
+    );
+    const old = rows[0];
+    if (!old) return;
+    await this.apply(c, schoolId, {
+      store,
+      key,
+      productId: old.product_id,
+      expiresAt: new Date(),
+      graceEndsAt: null,
+      willRenew: false,
+      revoked: true,
+      environment: old.environment,
+      accountToken: null,
+    });
+  }
+
   /** service_role: anahtarın bağlı olduğu okul. */
   async purchaseSchool(
     c: PoolClient,

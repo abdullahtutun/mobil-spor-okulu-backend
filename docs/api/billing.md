@@ -144,6 +144,15 @@ devam eder).
 Eski bir aboneliğin bildirimi daha geç biten geçerli aboneliği ezmez; elle
 verilmiş muafiyete ve süren enterprise'a mağaza dokunmaz.
 
+**Android'de paket değişikliği.** İstemci yeni paketi eski aboneliğin
+yerine alır (`ReplacementMode`); Play yeni bir `purchaseToken` verir ve
+yanıtta `linkedPurchaseToken` eskisini gösterir. Doğrulama ve RTDN, yeni
+satın almayı uygulamadan önce aynı işlemde aynı okulun eski satın almasını
+kapatır (`BillingRepository.supersede`: iptal, şimdi biter). Yoksa daha geç
+biten eski abonelik (ör. yıllıktan aylığa) yenisini yukarıdaki kuralla
+gölgede bırakırdı. iOS'ta grup içi değişiklik aynı `originalTransactionId`
+ile gelir, ek bir şey gerekmez.
+
 İstemci kuralı: satın almayı başlatırken **Apple'da
 `appAccountToken = UUID(okul id)`, Google'da
 `setObfuscatedAccountId(okul id)`** verilmeli; satın alma bittiğinde

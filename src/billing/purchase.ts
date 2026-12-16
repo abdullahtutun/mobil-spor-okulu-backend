@@ -17,6 +17,12 @@ export interface NormalizedPurchase {
   environment: string | null;
   /** appAccountToken / obfuscatedExternalAccountId (okul id'si), küçük harf. */
   accountToken: string | null;
+  /**
+   * Bu satın almanın yerini aldığı eski anahtar (Google `linkedPurchaseToken`:
+   * paket değişikliği). Uygulanırken eskisi aynı işlemde kapatılır; yoksa
+   * daha geç biten eski abonelik yenisini gölgede bırakırdı.
+   */
+  replacesKey?: string | null;
 }
 
 /** docs/api/billing.md ile aynı liste. */
@@ -151,5 +157,11 @@ export function fromGooglePurchase(
     revoked,
     environment: body.testPurchase ? 'test' : 'production',
     accountToken: lower(ids?.obfuscatedExternalAccountId),
+    replacesKey:
+      typeof body.linkedPurchaseToken === 'string' &&
+      body.linkedPurchaseToken !== '' &&
+      body.linkedPurchaseToken !== purchaseToken
+        ? body.linkedPurchaseToken
+        : null,
   };
 }

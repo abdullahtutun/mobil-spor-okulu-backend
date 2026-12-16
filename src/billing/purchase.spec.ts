@@ -95,6 +95,23 @@ describe('Google', () => {
     expect(c.expiresAt?.getTime()).toBe(NOW.getTime() + DAY);
   });
 
+  it('linkedPurchaseToken: paket değişikliğinde eski anahtar replacesKey olur', () => {
+    const body = {
+      ...item('SUBSCRIPTION_STATE_ACTIVE', NOW.getTime() + DAY),
+      linkedPurchaseToken: 'old',
+    };
+    expect(fromGooglePurchase('t', body, { now: NOW }).replacesKey).toBe('old');
+    expect(
+      fromGooglePurchase('t', item('SUBSCRIPTION_STATE_ACTIVE', NOW.getTime() + DAY), {
+        now: NOW,
+      }).replacesKey,
+    ).toBeNull();
+    expect(
+      fromGooglePurchase('t', { ...body, linkedPurchaseToken: 't' }, { now: NOW })
+        .replacesKey,
+    ).toBeNull();
+  });
+
   it('IN_GRACE_PERIOD: dönem bitti, bekleme kalem süresi kadar', () => {
     const g = fromGooglePurchase(
       't',
