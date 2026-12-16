@@ -403,6 +403,15 @@ export class BillingService {
       return { status: 503, body: UNAVAILABLE };
     }
     if (!authorized) {
+      // Pub/Sub reddedileni yeniden dener; neden görünsün diye logla
+      // (token/başlık değeri yazılmaz).
+      this.logger.warn(
+        {
+          hasBearer: /^Bearer /i.test(authorization ?? ''),
+          hasToken: typeof token === 'string',
+        },
+        'RTDN reddedildi: OIDC ya da token uyuşmadı',
+      );
       return { status: 401, body: err('Yetkisiz.', 'forbidden') };
     }
 
@@ -421,6 +430,7 @@ export class BillingService {
       return { status: 204, body: null };
     }
     if (note.packageName !== this.play.packageName) {
+      this.logger.warn(`RTDN başka paket için: ${String(note.packageName)}`);
       return { status: 204, body: null };
     }
     const sub = note.subscriptionNotification as
@@ -429,6 +439,8 @@ export class BillingService {
       Record<string, unknown> | undefined;
     const purchaseToken = sub?.purchaseToken ?? voided?.purchaseToken;
     if (typeof purchaseToken !== 'string') {
+      if (note.testNotification)
+        this.logger.log('Google RTDN test bildirimi alındı');
       return { status: 204, body: null }; // testNotification, tek seferlik ürün
     }
     // 12 = SUBSCRIPTION_REVOKED; voided = iade.
