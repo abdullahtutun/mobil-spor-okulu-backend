@@ -26,7 +26,7 @@ export const SESSION_TABLES: readonly string[] = [
 ];
 
 /**
- * Migration'ların (0004) zaten doldurduğu başvuru tabloları: boşaltılmaz,
+ * Migration'ların (0004, 0013) zaten doldurduğu başvuru tabloları: boşaltılmaz,
  * birincil anahtara göre canlının değeriyle güncellenir (`app_min_versions`
  * geçiş gecesine kadar canlıda değişebilir).
  */
@@ -34,6 +34,8 @@ export const REFERENCE_TABLES: readonly string[] = [
   'public.roles',
   'public.role_permissions',
   'public.app_min_versions',
+  // 0013: resmî tatiller migration'dan gelir.
+  'public.public_holidays',
 ];
 
 /**

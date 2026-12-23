@@ -218,6 +218,18 @@ export function render(
           }
         : { title: 'Gecikmiş ödeme', body: 'Vadesi geçmiş bir ödemeniz var.' };
 
+    case 'lesson_day_off':
+      // Çocuğun, sınıfın adı ve okulun yazdığı neden kilit ekranına yazılmaz.
+      return en
+        ? {
+            title: 'No training tomorrow',
+            body: 'Open the app for the reason and the next training day.',
+          }
+        : {
+            title: 'Yarın ders yok',
+            body: 'Nedeni ve sonraki ders günü uygulamada.',
+          };
+
     case 'announcement':
       // Gönderenin metni: çevrilmez.
       return { title: str(params.title), body: str(params.body) };
@@ -256,6 +268,8 @@ const DATA_KEYS: Record<string, readonly string[]> = {
   attendance_result: ['athlete_id'],
   payment_upcoming: ['athlete_id'],
   payment_overdue: ['athlete_id'],
+  // date: veli takvimi o ayı açar.
+  lesson_day_off: ['athlete_id', 'date'],
   direct_message: ['direct_message_id', 'athlete_id'],
   // Başlık ve gövde zaten `notification`'da; 4 KB sınırı (send-push).
   announcement: ['announcement_id'],
@@ -268,6 +282,7 @@ const NULL_WHEN_MISSING = new Set([
   'attendance_result',
   'payment_upcoming',
   'payment_overdue',
+  'lesson_day_off',
   'direct_message',
 ]);
 

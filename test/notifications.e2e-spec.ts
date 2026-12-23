@@ -938,6 +938,8 @@ describe('Bildirimler: realtime, push, cron (gerçek Postgres)', () => {
       ['backend_subscriptions_expire', '0 3 * * *'],
       ['notifications_attendance_reminder', '*/15 * * * *'],
       ['notifications_birthday_upcoming', '0 6 * * *'],
+      // 0013: "Yarın ders yok" (18:00–21:30 TRT).
+      ['notifications_lesson_day_off', '0,30 15-18 * * *'],
       ['notifications_morning', '0 6 * * *'],
       ['notifications_parent_payments', '0 6 * * *'],
       ['notifications_push_sweep', '*/5 * * * *'],
@@ -945,7 +947,7 @@ describe('Bildirimler: realtime, push, cron (gerçek Postgres)', () => {
       ['site_leads_retention_purge', '45 0 * * *'],
     ];
 
-    it('on iş kurulu (canlının sekizi + backend_access_log_purge + backend_subscriptions_expire), etkin, postgres veritabanında', async () => {
+    it('on bir iş kurulu (canlının sekizi + backend_access_log_purge + backend_subscriptions_expire + notifications_lesson_day_off), etkin, postgres veritabanında', async () => {
       const { rows } = await pg.query<{
         jobname: string;
         schedule: string;

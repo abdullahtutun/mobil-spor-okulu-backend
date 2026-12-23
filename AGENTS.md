@@ -438,6 +438,50 @@ npm run db:migrate && npm run test:e2e
 - After the cutover, schema changes that alter live fingerprints go to
   `AFTER_CUTOVER_FINGERPRINT` in `test/schema.e2e-spec.ts`.
 
+## Training calendar and public holidays (0013)
+
+- `get_training_calendar(p_from, p_to)` (max 62 days, `attendance.take`,
+  caller's branches) expands `class_schedule_slots`; nothing is stored. It
+  also returns the school's calendar events in scope (`can_edit` per row),
+  the classes with their active coaches (filters), each lesson's
+  `is_taken`, birthdays (only with `registration.view`; 29 Feb → 28 Feb in a
+  non-leap year, as `birthday_falls_on`) and open dues/income per day and
+  branch (only with `finance.view`: count and remaining amount, no names).
+- `class_meets_on` is the only answer to "does this class meet that day":
+  slot exists, **no closure** covers the day (school, branch or class), and
+  either no public holiday conflicts (`starts_at` null = whole day; a lesson
+  at or after `starts_at` is off) or an **open** event covers the day.
+  Closure always wins over open. A new query about lessons asks it, never
+  `class_schedule_slots` alone. The reminder, the morning summary,
+  `get_daily_attendance` and both calendars all go through it.
+- **`school_calendar_events`** (`kind` `closure|open`, `start_date`–
+  `end_date` ≤ 366 days, scope: whole school, one branch or one class, title
+  ≤ 80). Clients have no privileges on it; writes go through
+  `save_calendar_event` / `delete_calendar_event` (soft delete), both behind
+  `calendar_event_scope_error`: `registration.manage`; a branch or class must
+  be in the caller's branches (`not_found` otherwise); the whole school
+  needs a school-wide role (`forbidden`). Editing also checks the row's
+  **old** scope. An identical live row is `conflict`. Business-table
+  subscription trigger applies.
+- `class_day_off_reason(class, day)` → `{code, name}`: a titled closure,
+  else the holiday, else an untitled closure. `service_role` only; read by
+  `parent_get_calendar` and the notification producer.
+- `parent_get_calendar(p_athlete_id, p_from, p_to)` (role 8,
+  `parent_owns_athlete`, max 62 days): holidays and the child's lessons with
+  `is_held` and `off_reason`.
+- **`lesson_day_off`** notification: `enqueue_lesson_day_off_notifications()`,
+  cron `notifications_lesson_day_off` `0,30 15-18 * * *` (18:00–21:30
+  Turkey). Tomorrow's scheduled lessons that `class_meets_on` cancels → the
+  active athletes' parents (`direct_message_recipients`); params `athlete_id,
+  athlete_name, class_id, class_name, date, reason_code, reason_name,
+  next_date, sender_name`; dedupe `lesson_day_off:athlete:class:date`. During
+  a long closure it is sent once: a day is skipped when an earlier row's
+  `next_date` already lies beyond it; extending the closure sends a new one.
+  Push text in `src/push/push-content.ts` (no names), `DATA_KEYS`
+  `athlete_id, date`.
+- **Yearly task**: when Diyanet publishes a year's calendar, add its Ramazan and
+  Kurban feasts (and eves) in a new migration. 2026–2027 are in. Never estimate.
+
 ## Docker on this Mac (colima)
 
 Docker runs in **colima** (`colima start --cpu 2 --memory 4`); Docker

@@ -43,7 +43,10 @@ function loadEdgeRender(): EdgeRender {
 render;`) as EdgeRender;
 }
 
-const TYPES = [
+/** Supabase'ten sonra eklenen türler: send-push'ta karşılığı yok. */
+const BACKEND_TYPES = ['lesson_day_off'];
+
+const EDGE_TYPES = [
   'attendance_reminder',
   'attendance_missing_summary',
   'pre_registration_received',
@@ -59,6 +62,8 @@ const TYPES = [
   'direct_message',
   'bilinmeyen_tur',
 ];
+
+const TYPES = [...EDGE_TYPES, ...BACKEND_TYPES];
 
 const PARAM_VARIANTS: Record<string, unknown>[] = [
   {},
@@ -77,7 +82,7 @@ describe('push metinleri', () => {
     () => {
       const edge = loadEdgeRender();
       let compared = 0;
-      for (const type of TYPES) {
+      for (const type of EDGE_TYPES) {
         for (const locale of ['tr', 'en'] as const) {
           for (const params of PARAM_VARIANTS) {
             expect(render(type, params, locale)).toEqual(
@@ -87,9 +92,19 @@ describe('push metinleri', () => {
           }
         }
       }
-      expect(compared).toBe(TYPES.length * 2 * PARAM_VARIANTS.length);
+      expect(compared).toBe(EDGE_TYPES.length * 2 * PARAM_VARIANTS.length);
     },
   );
+
+  it("backend'in kendi türleri genel metne düşmez", () => {
+    for (const type of BACKEND_TYPES) {
+      for (const locale of ['tr', 'en'] as const) {
+        expect(render(type, {}, locale)).not.toEqual(
+          render('bilinmeyen_tur', {}, locale),
+        );
+      }
+    }
+  });
 
   it('token dili en değilse Türkçe', () => {
     const n: QueuedNotification = {

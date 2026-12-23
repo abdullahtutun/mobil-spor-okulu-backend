@@ -60,12 +60,18 @@ const BACKEND_ONLY: Partial<Record<keyof typeof LIVE, number>> = {
   // okul açılışı, iki updated_at), 4 index, 12 kısıt (iki tablo + site_leads
   // enterprise_quote). Cron sayısı aynı: expire_trials_job yerine
   // backend_subscriptions_expire.
-  tables: 2,
-  functions: 26 + 16,
-  triggers: 2 + 27,
-  indexes: 4,
-  constraints: 12,
-  cronJobs: 1,
+  // 0013 takvim: public_holidays ve school_calendar_events (2 tablo; iki
+  // updated_at/salt okunur trigger'ı; iki birincil anahtar + tarih index'i;
+  // 1 + 9 kısıt: anahtarlar, dört dış anahtar, dört check), 7 fonksiyon
+  // (get_training_calendar, parent_get_calendar, save_/delete_calendar_event,
+  // calendar_event_scope_error, class_day_off_reason,
+  // enqueue_lesson_day_off_notifications), cron notifications_lesson_day_off.
+  tables: 2 + 2,
+  functions: 26 + 16 + 7,
+  triggers: 2 + 27 + 2,
+  indexes: 4 + 3,
+  constraints: 12 + 1 + 9,
+  cronJobs: 1 + 1,
 };
 
 /**
@@ -73,17 +79,19 @@ const BACKEND_ONLY: Partial<Record<keyof typeof LIVE, number>> = {
  * değiştiren backend migration'ları (0012 abonelik: app_sqlstate_code,
  * get_session_data, site_leads kısıtları, expire_trials_job →
  * backend_subscriptions_expire, iki yeni tablo) parmak izini değiştirir ve
- * Supabase'e hiç gitmez. Değerler yerelde `scripts/schema-fingerprint.sql`
+ * Supabase'e hiç gitmez. 0013 (takvim): class_meets_on,
+ * enqueue_attendance_reminders, notifications_type_check (lesson_day_off),
+ * public_holidays, school_calendar_events, cron. Değerler yerelde `scripts/schema-fingerprint.sql`
  * ile alındı; yeni bir şema değişikliğinde yeniden alınır.
  */
 const AFTER_CUTOVER_FINGERPRINT: Partial<Record<string, string>> = {
-  cols: '10d4c6b463c346683d4c3b2c77fe1b11',
-  con: '1523d9e4c9f83807ea4928a04f869b1d',
-  cron: '45eedb723ca75bdc0d042e059e39c279',
-  fn: '77faa29d4d1c44edb12e243e5e30e38d',
-  idx: 'b1fd34b194d409e0cb932807e8592b70',
-  tblacl: '52a1107cb9c22edc0cfa12ac6f232e8a',
-  trg: 'ebcd48a3bf84483c1c606455f72efc30',
+  cols: 'd6ed6b370996ef341676b3f77ccf906c',
+  con: '24609df7e91e5947c64576917e5aba78',
+  cron: 'bc14e67a7defe59c05e2cba0d31d12fe',
+  fn: 'fd4da3538626936a1105ac1b33fe3559',
+  idx: '233a623550f6a578bd98cc5178d4d99c',
+  tblacl: 'b1c92b1af3f1328fc421fea1fa8dd1dc',
+  trg: '901054907ee0906fea8b2e836c4991d5',
 };
 
 /** scripts/schema-fingerprint.sql'in canlıdaki sonucu (2026-11-23). */

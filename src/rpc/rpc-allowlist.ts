@@ -152,9 +152,14 @@ export const RPC_ALLOWLIST: Readonly<Record<string, RpcAllowEntry>> = {
   // 0012: mağaza içi abonelik (docs/api/billing.md).
   get_subscription_status: { callers: USER, apps: ['Y'] },
   get_setup_progress: { callers: USER, apps: ['Y'] },
+  // 0013: takvim (program, tatiller, okulun kayıtları).
+  get_training_calendar: { callers: USER, apps: ['Y'] },
+  save_calendar_event: { callers: USER, apps: ['Y'] },
+  delete_calendar_event: { callers: USER, apps: ['Y'] },
   mark_notifications_read: { callers: USER, apps: ['Y', 'V'] },
   parent_get_athletes: { callers: USER, apps: ['V'] },
   parent_get_attendance: { callers: USER, apps: ['V'] },
+  parent_get_calendar: { callers: USER, apps: ['V'] },
   parent_get_payments: { callers: USER, apps: ['V'] },
   parent_set_consents: { callers: USER, apps: ['V'] },
   process_bulk_dues: { callers: USER, apps: ['Y'] },
